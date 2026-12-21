@@ -1,0 +1,27 @@
+name: Verify regression
+on:
+  push:
+    branches: [verify-callback-retire-empty-summary-windows]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 4
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - name: Check stale callback and rerun suites
+        run: |
+          go test -race -count=100 -run '^TestSummaryWindow' .
+          go test ./...
+          GOARCH=386 go test ./...
+          go test -race ./...
+          go vet ./...
+          test -z "$(gofmt -l summary{,_test}.go)"
